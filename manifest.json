@@ -1,22 +1,27 @@
 {
-  "name": "HIROspec — 仕様・色・材料・積算統合プラットフォーム",
+  "name": "HIROspec",
   "short_name": "HIROspec",
+  "description": "色・仕様・材料・SDS・材料計算・設計価格・数量 連動プラットフォーム",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0c1b33",
   "theme_color": "#0c1b33",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }

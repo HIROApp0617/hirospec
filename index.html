@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <title>HIROspec v2.2 — 1.色〜7.数量・出力（全7工程フル拡張・完成版）</title>
+  <title>HIROspec v2.3 — 1.色〜7.数量・出力（全7工程フル拡張・完成版）</title>
   <style>
     :root {
       --navy: #0c1b33;
@@ -283,7 +283,7 @@
       <div class="brand">
         <div class="logo-badge">HS</div>
         <div>
-          <h1>HIROspec v2.2</h1>
+          <h1>HIROspec v2.3</h1>
           <div class="sub">色・仕様・材料・SDS・材料計算・設計価格・数量 連動プラットフォーム</div>
         </div>
       </div>
@@ -381,8 +381,12 @@
 
           <div class="controls">
             <label>
-              写真読込（撮影／画像）
-              <input id="photoInput" type="file" accept="image/*" capture="environment" />
+              写真撮影（カメラ起動）
+              <input id="photoCameraInput" type="file" accept="image/*" capture="environment" />
+            </label>
+            <label>
+              撮済写真・画像選択（写真フォルダ/PC）
+              <input id="photoInput" type="file" accept="image/*" />
             </label>
             <label>
               日塗工マスタ（PDF / JSON / CSV）取込＆永続保存
@@ -1712,7 +1716,7 @@
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
         <div class="logo-badge">HS</div>
         <div>
-          <h2 style="margin:0;">HIROspec v2.2 ログイン</h2>
+          <h2 style="margin:0;">HIROspec v2.3 ログイン</h2>
           <div class="muted">オーナー承認制・ユーザー別データ分離</div>
         </div>
       </div>
@@ -1759,7 +1763,7 @@
     }
     function buildFullBackupPayload() {
       return {
-        version: "HIROspec v2.2",
+        version: "HIROspec v2.3",
         exportedAt: new Date().toISOString(),
         records, specHandoffs, specRecords, matHandoffs, matRecords, calcHandoffs, calcRecords,
         priceHandoffs, priceRecords, qtyHandoffs, customSwatches, customMeta, customMaterials, customPriceMaster, outputHistory, archivedSites
@@ -2134,6 +2138,7 @@
               <button class="btn-ghost" type="button" onclick="assignProposal('B', ${idx})">B案へ</button>
               <button class="btn-ghost" type="button" onclick="assignProposal('C', ${idx})">C案へ</button>
             </div>
+            <button class="btn-gold btn-sm" style="margin-top:6px; width:100%;" type="button" onclick="decideCandidate(${idx})">★ この色で決めた！（確定＆2.仕様へ）</button>
           </div>
         </div>
       `).join("");
@@ -2145,6 +2150,30 @@
       proposals[slotKey].gloss = document.getElementById("glossSelect").value;
       renderCompareBoard();
     };
+    window.decideCandidate = function(candIdx) {
+      const c = currentCandidates[candIdx]; if (!c) return;
+      document.getElementById("confirmCodeInput").value = c.code;
+      document.getElementById("confirmMunsellInput").value = c.munsell;
+      const gloss = document.getElementById("glossSelect").value;
+      const site = document.getElementById("siteInput").value.trim() || "未入力";
+      const part = document.getElementById("partSelect").value;
+      const caution = c.caution || "";
+      records.unshift({
+        id: "HS-" + Date.now(), createdAt: new Date().toISOString(), kind: "候補確定",
+        part: `${part}（${site}）`, gloss,
+        sourceValue: `${currentHex} / ${c.munsell}`,
+        edition: document.getElementById("editionSelect").value,
+        hex: c.hex, caution, summary: c.code,
+        status: `確定：${c.code} / ${c.munsell}`
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderRecords();
+      pushSpecHandoff({
+        site, part, code: c.code, munsell: c.munsell, hex: c.hex,
+        gloss, caution, status: `確定：${c.code}（候補より選択）`
+      });
+    };
+
     function renderCompareBoard() {
       const grid = document.getElementById("compareGrid");
       const gloss = document.getElementById("glossSelect").value;
@@ -4088,7 +4117,7 @@
       const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.2_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.xls`;
+      a.download = `HIROspec_v2.3_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.xls`;
       a.click();
       recordOutputHistory("Excel(.xls)", qList);
     }
@@ -4148,12 +4177,12 @@
           <tbody>${sList.map(s=>`<tr><td>${s.part}</td><td>${s.method}</td><td>${s.substrate} / ${s.paintType}</td><td>${s.source||"要確認"}</td><td>${s.status}</td></tr>`).join("") || '<tr><td colspan="5">登録なし</td></tr>'}</tbody></table>
           <h3>2. 数量・材料・増減内訳（${qList.length}件）</h3>
           <table><thead>${tableCols}</thead><tbody>${tableRows || '<tr><td colspan="7">登録なし</td></tr>'}</tbody></table>
-          <p style="margin-top:16px; font-size:9pt; color:#555;">※本書類は HIROspec v2.2 により生成されました。最終提出前に現物色票・特記仕様書・最新見積書と突合してください。</p>
+          <p style="margin-top:16px; font-size:9pt; color:#555;">※本書類は HIROspec v2.3 により生成されました。最終提出前に現物色票・特記仕様書・最新見積書と突合してください。</p>
         </body></html>`;
       const blob = new Blob(["\uFEFF" + html], { type: "application/msword;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.2_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.doc`;
+      a.download = `HIROspec_v2.3_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.doc`;
       a.click();
       recordOutputHistory("Word(.doc)", qList);
     }
@@ -4316,8 +4345,8 @@
       const f = e.target.files?.[0]; if (!f) return;
       const r = new FileReader(); r.onload = () => { document.getElementById("munsellBulkInput").value = r.result; convertMunsellBatch(r.result); }; r.readAsText(f);
     });
-    document.getElementById("photoInput").addEventListener("change", e => {
-      const file = e.target.files?.[0]; if (!file) return;
+    function loadImageFileToCanvas(file) {
+      if (!file) return;
       const img = new Image();
       img.onload = () => {
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -4329,7 +4358,9 @@
         const rect = canvas.getBoundingClientRect(); handleCanvasClick(rect.left+rect.width/2, rect.top+rect.height/2);
       };
       img.src = URL.createObjectURL(file);
-    });
+    }
+    document.getElementById("photoCameraInput").addEventListener("change", e => loadImageFileToCanvas(e.target.files?.[0]));
+    document.getElementById("photoInput").addEventListener("change", e => loadImageFileToCanvas(e.target.files?.[0]));
     document.getElementById("printPdfBtn").addEventListener("click", () => {
       document.getElementById("printTitleHeading").textContent = "HIROspec 色見本・現況vs提案 比較シート";
       document.getElementById("printSealTable").style.display = "none";
@@ -4338,13 +4369,13 @@
     });
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(buildFullBackupPayload(), null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_全データ_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_全データ_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const header = ["id","createdAt","kind","part","gloss","sourceValue","edition","hex","caution","summary","status"];
       const rows = records.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_色台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_色台帳_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("clearRecordsBtn").addEventListener("click", () => {
       if (!confirm("色台帳を消去しますか？")) return;
@@ -4403,13 +4434,13 @@
     });
     document.getElementById("exportSpecJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(specRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_仕様台帳_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_仕様台帳_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportSpecCsvBtn").addEventListener("click", () => {
       const header = ["id","site","part","linkedColor","method","coats","substrate","paintType","diffNote","source","status"];
       const rows = specRecords.map(s => header.map(k => `"${String(s[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_仕様台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_仕様台帳_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genRfiOwnerBtn").addEventListener("click", () => generateRfiDraft("owner"));
     document.getElementById("genRfiMakerBtn").addEventListener("click", () => generateRfiDraft("maker"));
@@ -4468,13 +4499,13 @@
     });
     document.getElementById("exportMatJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(matRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料台帳_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_材料台帳_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportMatCsvBtn").addEventListener("click", () => {
       const header = ["id","site","part","color","maker","layer","product","min","mid","max","pack","packSize","designPrice","orderType","std","mixNote","catalogUrl","sdsUrl","evidence","status"];
       const rows = matRecords.map(m => header.map(k => `"${String(m[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_材料台帳_${todayStamp()}.csv`; a.click();
     });
 
     // 3.材料・4.カタログ/SDS 追加イベント
@@ -4514,7 +4545,7 @@
       const header = ["site","part","maker","product","layer","catalogUrl","sdsUrl","std","sdsAcquiredDate","sdsRevMemo","hazClass4","hazOrganic","hazTokka","hazMask","approvalStatus","approvalNote","sdsChecked"];
       const rows = matRecords.map(m => header.map(k => `"${String(m[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_カタログSDS提出管理表_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_カタログSDS提出管理表_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genMissingSdsReqBtn").addEventListener("click", generateMissingSdsRequest);
     document.getElementById("copyMissingSdsReqBtn").addEventListener("click", () => {
@@ -4568,11 +4599,11 @@
       const header = ["site","part","phaseNote","product","area","unit","condText","net","lossPct","loss","total","packLabel","packSize","packs","stock","orderPacks","surplus","thinnerInfo"];
       const rows = calcRecords.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料計算書_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_材料計算書_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("exportCalcJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(calcRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料計算書_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_材料計算書_${todayStamp()}.json`; a.click();
     });
     document.getElementById("genCalcOrderBtn").addEventListener("click", generateCalcOrderDraft);
     document.getElementById("copyCalcOrderBtn").addEventListener("click", () => {
@@ -4693,7 +4724,7 @@
       const header = ["site","part","product","area","unit","packs","perPack","matTotal","discPct","matNet","laborTotal","execBudget","zaikoUnit","zaikoTotal","profit","marginPct","srcKind","srcDetail","acqDate","status"];
       const rows = priceRecords.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_設計価格根拠表_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_設計価格根拠表_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genMissingPriceReqBtn").addEventListener("click", generateMissingPriceRequest);
     document.getElementById("copyMissingPriceReqBtn").addEventListener("click", () => {
@@ -4755,7 +4786,7 @@
       rows = qList.map(r => header.map(k => `"${String((k === "actualArea" ? (r.actualArea ?? r.area ?? 0) : r[k]) ?? "").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.2_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.csv`; a.click();
+      a.download = `HIROspec_v2.3_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.csv`; a.click();
       recordOutputHistory("CSV", qList);
     });
     document.getElementById("clearOutputHistBtn").addEventListener("click", () => {
@@ -4776,7 +4807,7 @@
     document.getElementById("cloneSiteProjectBtn").addEventListener("click", cloneSiteProject);
     document.getElementById("backupAllJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(buildFullBackupPayload(), null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_完全バックアップ_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.3_完全バックアップ_${todayStamp()}.json`; a.click();
     });
     document.getElementById("restoreAllJsonTrigger").addEventListener("click", () => document.getElementById("restoreAllJsonInput").click());
     document.getElementById("restoreAllJsonInput").addEventListener("change", e => {
