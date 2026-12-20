@@ -1,4 +1,4 @@
-const CACHE_NAME = "hirospec-v2-0-cache";
+const CACHE_NAME = "hirospec-v2-2-cache";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -16,6 +16,10 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   if (e.request.url.includes("firebaseio.com") || e.request.url.includes("firebasedatabase.app")) return;
   e.respondWith(
-    caches.match(e.request).then(res => res || fetch(e.request).catch(() => caches.match("./index.html")))
+    fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then(c => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
   );
 });

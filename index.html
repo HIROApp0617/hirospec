@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <title>HIROspec v2.0 — 1.色〜7.数量・出力（全7工程フル拡張・完成版）</title>
+  <title>HIROspec v2.2 — 1.色〜7.数量・出力（全7工程フル拡張・完成版）</title>
   <style>
     :root {
       --navy: #0c1b33;
@@ -283,7 +283,7 @@
       <div class="brand">
         <div class="logo-badge">HS</div>
         <div>
-          <h1>HIROspec v2.0</h1>
+          <h1>HIROspec v2.2</h1>
           <div class="sub">色・仕様・材料・SDS・材料計算・設計価格・数量 連動プラットフォーム</div>
         </div>
       </div>
@@ -1712,7 +1712,7 @@
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
         <div class="logo-badge">HS</div>
         <div>
-          <h2 style="margin:0;">HIROspec v2.0 ログイン</h2>
+          <h2 style="margin:0;">HIROspec v2.2 ログイン</h2>
           <div class="muted">オーナー承認制・ユーザー別データ分離</div>
         </div>
       </div>
@@ -1759,7 +1759,7 @@
     }
     function buildFullBackupPayload() {
       return {
-        version: "HIROspec v2.0",
+        version: "HIROspec v2.2",
         exportedAt: new Date().toISOString(),
         records, specHandoffs, specRecords, matHandoffs, matRecords, calcHandoffs, calcRecords,
         priceHandoffs, priceRecords, qtyHandoffs, customSwatches, customMeta, customMaterials, customPriceMaster, outputHistory, archivedSites
@@ -1925,8 +1925,9 @@
       const clearBtn = document.getElementById("clearCustomMasterBtn");
       const editionSel = document.getElementById("editionSelect");
       if (customSwatches.length > 0) {
-        const metaText = customMeta ? `${customMeta.filename}（${customSwatches.length}色・保存日:${customMeta.savedAt}）` : `${customSwatches.length}色`;
-        statusEl.innerHTML = `<strong>カスタム取込マスタ保存済：</strong>${metaText}（内蔵666色と切替可能）`;
+        const sharedTag = customMeta && customMeta.sharedByOwner ? '<span class="tag-confirmed" style="margin-right:6px;">★オーナー全社共有</span>' : "";
+        const metaText = customMeta ? `${customMeta.filename}（${customSwatches.length}色・更新:${customMeta.savedAt}）` : `${customSwatches.length}色`;
+        statusEl.innerHTML = `${sharedTag}<strong>カスタム取込マスタ稼働中：</strong>${metaText}`;
         clearBtn.style.display = "inline-block";
       } else {
         statusEl.innerHTML = `<strong>内蔵 日塗工666色マスタ稼働中</strong>（さらに新しい日塗工PDF / JSON / CSVを追加取込できます）`;
@@ -2182,8 +2183,7 @@
     function pushSpecHandoff(item) {
       specHandoffs.unshift({ id: "COLOR-"+Date.now(), handedOffAt: new Date().toLocaleString("ja-JP"), ...item });
       localStorage.setItem(HANDOFF_KEY, JSON.stringify(specHandoffs));
-      updateBadges();
-    initFirebaseAuth(); switchTab("spec"); applyHandoffToSpecForm(0);
+      updateBadges(); switchTab("spec"); applyHandoffToSpecForm(0);
     }
     window.handoffProposal = function(key) {
       const p = proposals[key];
@@ -4088,7 +4088,7 @@
       const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.0_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.xls`;
+      a.download = `HIROspec_v2.2_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.xls`;
       a.click();
       recordOutputHistory("Excel(.xls)", qList);
     }
@@ -4148,12 +4148,12 @@
           <tbody>${sList.map(s=>`<tr><td>${s.part}</td><td>${s.method}</td><td>${s.substrate} / ${s.paintType}</td><td>${s.source||"要確認"}</td><td>${s.status}</td></tr>`).join("") || '<tr><td colspan="5">登録なし</td></tr>'}</tbody></table>
           <h3>2. 数量・材料・増減内訳（${qList.length}件）</h3>
           <table><thead>${tableCols}</thead><tbody>${tableRows || '<tr><td colspan="7">登録なし</td></tr>'}</tbody></table>
-          <p style="margin-top:16px; font-size:9pt; color:#555;">※本書類は HIROspec v2.0 により生成されました。最終提出前に現物色票・特記仕様書・最新見積書と突合してください。</p>
+          <p style="margin-top:16px; font-size:9pt; color:#555;">※本書類は HIROspec v2.2 により生成されました。最終提出前に現物色票・特記仕様書・最新見積書と突合してください。</p>
         </body></html>`;
       const blob = new Blob(["\uFEFF" + html], { type: "application/msword;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.0_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.doc`;
+      a.download = `HIROspec_v2.2_${docKind}_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.doc`;
       a.click();
       recordOutputHistory("Word(.doc)", qList);
     }
@@ -4199,8 +4199,13 @@
         status: confCode ? "確定（現物色票突合済）" : "仮引き継ぎ（規則推定・要確認）"
       });
     });
-    document.getElementById("clearCustomMasterBtn").addEventListener("click", () => {
+    document.getElementById("clearCustomMasterBtn").addEventListener("click", async () => {
       if (!confirm("保存済みカスタム色票マスタを削除しますか？")) return;
+      if (fbDb && currentUser && currentUser.role === "owner" && customMeta && customMeta.sharedByOwner) {
+        if (confirm("全ユーザーへ共有中の日塗工マスタもクラウドから削除しますか？")) {
+          await fbDb.ref("hirospec/sharedMasters/jpma").remove().catch(() => {});
+        }
+      }
       customSwatches = []; customMeta = null;
       localStorage.removeItem(CUSTOM_MASTER_KEY); localStorage.removeItem(CUSTOM_META_KEY);
       syncCustomMasterUI(); renderCandidates();
@@ -4252,7 +4257,10 @@
             localStorage.setItem(CUSTOM_META_KEY, JSON.stringify(customMeta));
             document.getElementById("editionSelect").value = "custom";
             syncCustomMasterUI(); renderCandidates();
-            alert(`日塗工PDFから ${parsed.length} 色を自動抽出し、永続保存しました！`);
+            const shared = await publishSharedJpmaMaster(customSwatches, customMeta);
+            alert(shared
+              ? `日塗工PDFから ${parsed.length} 色を抽出し、全ユーザーへ自動共有（配信）しました！`
+              : `日塗工PDFから ${parsed.length} 色を自動抽出し、この端末へ永続保存しました！`);
           } else {
             alert("PDFから日塗工の色票データを抽出できませんでした（テキスト入り一覧表PDFに対応しています）。");
           }
@@ -4283,7 +4291,11 @@
             localStorage.setItem(CUSTOM_META_KEY, JSON.stringify(customMeta));
             document.getElementById("editionSelect").value = "custom";
             syncCustomMasterUI(); renderCandidates();
-            alert(`カスタム色票 ${parsed.length} 色を読み込み、永続保存しました。`);
+            publishSharedJpmaMaster(customSwatches, customMeta).then(shared => {
+              alert(shared
+                ? `日塗工マスタ ${parsed.length} 色を読み込み、全ユーザーへ自動共有（配信）しました！`
+                : `カスタム色票 ${parsed.length} 色を読み込み、永続保存しました。`);
+            });
           }
         } catch { alert("色票ファイルの読み込みに失敗しました。"); }
       };
@@ -4326,13 +4338,13 @@
     });
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(buildFullBackupPayload(), null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_全データ_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_全データ_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const header = ["id","createdAt","kind","part","gloss","sourceValue","edition","hex","caution","summary","status"];
       const rows = records.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_色台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_色台帳_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("clearRecordsBtn").addEventListener("click", () => {
       if (!confirm("色台帳を消去しますか？")) return;
@@ -4391,13 +4403,13 @@
     });
     document.getElementById("exportSpecJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(specRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_仕様台帳_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_仕様台帳_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportSpecCsvBtn").addEventListener("click", () => {
       const header = ["id","site","part","linkedColor","method","coats","substrate","paintType","diffNote","source","status"];
       const rows = specRecords.map(s => header.map(k => `"${String(s[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_仕様台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_仕様台帳_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genRfiOwnerBtn").addEventListener("click", () => generateRfiDraft("owner"));
     document.getElementById("genRfiMakerBtn").addEventListener("click", () => generateRfiDraft("maker"));
@@ -4456,13 +4468,13 @@
     });
     document.getElementById("exportMatJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(matRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_材料台帳_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料台帳_${todayStamp()}.json`; a.click();
     });
     document.getElementById("exportMatCsvBtn").addEventListener("click", () => {
       const header = ["id","site","part","color","maker","layer","product","min","mid","max","pack","packSize","designPrice","orderType","std","mixNote","catalogUrl","sdsUrl","evidence","status"];
       const rows = matRecords.map(m => header.map(k => `"${String(m[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_材料台帳_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料台帳_${todayStamp()}.csv`; a.click();
     });
 
     // 3.材料・4.カタログ/SDS 追加イベント
@@ -4502,7 +4514,7 @@
       const header = ["site","part","maker","product","layer","catalogUrl","sdsUrl","std","sdsAcquiredDate","sdsRevMemo","hazClass4","hazOrganic","hazTokka","hazMask","approvalStatus","approvalNote","sdsChecked"];
       const rows = matRecords.map(m => header.map(k => `"${String(m[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_カタログSDS提出管理表_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_カタログSDS提出管理表_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genMissingSdsReqBtn").addEventListener("click", generateMissingSdsRequest);
     document.getElementById("copyMissingSdsReqBtn").addEventListener("click", () => {
@@ -4556,11 +4568,11 @@
       const header = ["site","part","phaseNote","product","area","unit","condText","net","lossPct","loss","total","packLabel","packSize","packs","stock","orderPacks","surplus","thinnerInfo"];
       const rows = calcRecords.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_材料計算書_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料計算書_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("exportCalcJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(calcRecords, null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_材料計算書_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_材料計算書_${todayStamp()}.json`; a.click();
     });
     document.getElementById("genCalcOrderBtn").addEventListener("click", generateCalcOrderDraft);
     document.getElementById("copyCalcOrderBtn").addEventListener("click", () => {
@@ -4681,7 +4693,7 @@
       const header = ["site","part","product","area","unit","packs","perPack","matTotal","discPct","matNet","laborTotal","execBudget","zaikoUnit","zaikoTotal","profit","marginPct","srcKind","srcDetail","acqDate","status"];
       const rows = priceRecords.map(r => header.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_設計価格根拠表_${todayStamp()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_設計価格根拠表_${todayStamp()}.csv`; a.click();
     });
     document.getElementById("genMissingPriceReqBtn").addEventListener("click", generateMissingPriceRequest);
     document.getElementById("copyMissingPriceReqBtn").addEventListener("click", () => {
@@ -4743,7 +4755,7 @@
       rows = qList.map(r => header.map(k => `"${String((k === "actualArea" ? (r.actualArea ?? r.area ?? 0) : r[k]) ?? "").replace(/"/g,'""')}"`).join(","));
       const blob = new Blob(["\uFEFF"+[header.join(","),...rows].join("\n")], { type:"text/csv;charset=utf-8;" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = `HIROspec_v2.0_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.csv`; a.click();
+      a.download = `HIROspec_v2.2_${qtyOutputMode}_${site || "全現場"}_${todayStamp()}.csv`; a.click();
       recordOutputHistory("CSV", qList);
     });
     document.getElementById("clearOutputHistBtn").addEventListener("click", () => {
@@ -4764,7 +4776,7 @@
     document.getElementById("cloneSiteProjectBtn").addEventListener("click", cloneSiteProject);
     document.getElementById("backupAllJsonBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(buildFullBackupPayload(), null, 2)], { type:"application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.0_完全バックアップ_${todayStamp()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `HIROspec_v2.2_完全バックアップ_${todayStamp()}.json`; a.click();
     });
     document.getElementById("restoreAllJsonTrigger").addEventListener("click", () => document.getElementById("restoreAllJsonInput").click());
     document.getElementById("restoreAllJsonInput").addEventListener("change", e => {
@@ -4876,6 +4888,44 @@
       }
     }
 
+
+    let sharedJpmaUnsub = false;
+    async function publishSharedJpmaMaster(swatches, meta) {
+      if (!fbDb || !currentUser || currentUser.role !== "owner") return false;
+      try {
+        const sharedMeta = { ...meta, sharedByOwner: true, updatedBy: currentUser.name || currentUser.id };
+        await fbDb.ref("hirospec/sharedMasters/jpma").set({
+          swatches,
+          meta: sharedMeta,
+          updatedAt: new Date().toISOString()
+        });
+        customMeta = sharedMeta;
+        localStorage.setItem(CUSTOM_META_KEY, JSON.stringify(customMeta));
+        syncCustomMasterUI();
+        return true;
+      } catch (e) {
+        console.warn("Shared JPMA publish failed:", e);
+        return false;
+      }
+    }
+
+    function subscribeSharedJpmaMaster() {
+      if (!fbDb || sharedJpmaUnsub) return;
+      sharedJpmaUnsub = true;
+      fbDb.ref("hirospec/sharedMasters/jpma").on("value", snap => {
+        const val = snap.val();
+        if (val && Array.isArray(val.swatches) && val.swatches.length > 0) {
+          customSwatches = val.swatches;
+          customMeta = val.meta || { filename: "オーナー共有日塗工マスタ", savedAt: new Date().toLocaleDateString("ja-JP"), sharedByOwner: true };
+          localStorage.setItem(CUSTOM_MASTER_KEY, JSON.stringify(customSwatches));
+          localStorage.setItem(CUSTOM_META_KEY, JSON.stringify(customMeta));
+          document.getElementById("editionSelect").value = "custom";
+          syncCustomMasterUI();
+          renderCandidates();
+        }
+      });
+    }
+
     function setLoggedInUI(user) {
       currentUser = user;
       document.getElementById("authOverlay").style.display = "none";
@@ -4883,6 +4933,7 @@
       document.getElementById("cloudSyncNowBtn").style.display = "inline-block";
       document.getElementById("logoutBtn").style.display = "inline-block";
       document.getElementById("ownerAdminBtn").style.display = user.role === "owner" ? "inline-block" : "none";
+      subscribeSharedJpmaMaster();
     }
 
     async function initFirebaseAuth() {
@@ -5024,6 +5075,7 @@
     renderMatCompareBoard();
     updateMatAutoAlertPreview();
     updateBadges();
+    initFirebaseAuth();
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
